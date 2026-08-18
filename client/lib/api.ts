@@ -2,13 +2,29 @@
  * Base API client for all frontend → Express requests.
  *
  * Centralizes:
- * - Base URL (from environment variable — never hardcoded)
+ * - Base URL resolution and normalization (from NEXT_PUBLIC_API_URL or localhost fallback)
  * - credentials: 'include' so HTTP-only cookies are sent on every request
  * - JSON content-type header
- * - Consistent error handling
+ * - Robust error handling and informative network failure messages
  */
 
-const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000/api';
+export function getApiBaseUrl(): string {
+  const envUrl = process.env.NEXT_PUBLIC_API_URL?.trim();
+  if (!envUrl) {
+    return 'http://localhost:4000/api';
+  }
+
+  // Remove trailing slashes
+  const cleanUrl = envUrl.replace(/\/+$/, '');
+
+  // If the user provided a domain without /api (e.g. https://my-app.onrender.com),
+  // ensure /api is attached for standard backend routing.
+  if (!cleanUrl.endsWith('/api')) {
+    return `${cleanUrl}/api`;
+  }
+
+  return cleanUrl;
+}
 
 export class ApiClientError extends Error {
   public readonly status: number;
@@ -25,20 +41,39 @@ export class ApiClientError extends Error {
   }
 }
 
+/**
+ * Cleanly joins the base URL with the endpoint, avoiding double slashes.
+ */
+function buildFullUrl(endpoint: string): string {
+  const base = getApiBaseUrl();
+  const cleanEndpoint = endpoint.startsWith('/') ? endpoint : `/${endpoint}`;
+  return `${base}${cleanEndpoint}`;
+}
+
 async function request<T>(
   endpoint: string,
   options: RequestInit = {}
 ): Promise<T> {
-  const url = `${API_BASE}${endpoint}`;
+  const url = buildFullUrl(endpoint);
 
-  const response = await fetch(url, {
-    ...options,
-    credentials: 'include', // Required to send/receive HTTP-only auth cookie
-    headers: {
-      'Content-Type': 'application/json',
-      ...options.headers,
-    },
-  });
+  let response: Response;
+  try {
+    response = await fetch(url, {
+      ...options,
+      credentials: 'include', // Required to send/receive HTTP-only auth cookie
+      headers: {
+        'Content-Type': 'application/json',
+        ...options.headers,
+      },
+    });
+  } catch (err) {
+    const errorMsg = err instanceof Error ? err.message : 'Unknown network error';
+    console.error(`[API Client Error] Failed to fetch from "${url}":`, err);
+    throw new ApiClientError(
+      `Failed to connect to backend at ${url} (${errorMsg}). Please verify the backend is running and CORS is configured.`,
+      0
+    );
+  }
 
   const data = await response.json().catch(() => ({ message: 'Invalid server response' }));
 

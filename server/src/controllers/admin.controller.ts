@@ -3,6 +3,7 @@ import { Config } from '../models/Config.model';
 import { Lead } from '../models/Lead.model';
 import { AdminConfigUpdateSchema } from '../validators/admin.validator';
 import { AppError } from '../utils/AppError';
+import { DEFAULT_CONFIG } from '../config/defaultConfig';
 
 /**
  * GET /api/admin/config
@@ -16,7 +17,13 @@ export async function getAdminConfig(
   next: NextFunction
 ): Promise<void> {
   try {
-    const config = await Config.findOne().lean();
+    let config = await Config.findOne().lean();
+    if (!config) {
+      console.log('[Admin Controller] No config in DB, initializing default...');
+      await Config.create(DEFAULT_CONFIG);
+      config = await Config.findOne().lean();
+    }
+
     if (!config) {
       throw new AppError('No configuration found', 404);
     }
@@ -24,7 +31,7 @@ export async function getAdminConfig(
     // Sort questions by order for a consistent editor view
     const sortedConfig = {
       ...config,
-      questions: [...config.questions].sort((a, b) => a.order - b.order),
+      questions: [...(config.questions || [])].sort((a, b) => a.order - b.order),
     };
 
     res.json(sortedConfig);
