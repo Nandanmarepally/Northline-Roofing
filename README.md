@@ -4,18 +4,28 @@
 
 ---
 
-## Evaluation Credentials
+## Live Application
+
+- **Frontend / Estimator:** [https://northline-roofing-client-7tei.vercel.app](https://northline-roofing-client-7tei.vercel.app)
+- **Backend API:** [https://northline-roofing.onrender.com](https://northline-roofing.onrender.com)
+- **API Health Check:** [https://northline-roofing.onrender.com/health](https://northline-roofing.onrender.com/health)
+- **GitHub Repository:** [https://github.com/Nandanmarepally/Northline-Roofing](https://github.com/Nandanmarepally/Northline-Roofing)
+
+---
+
+## Evaluation Credentials (Owner Portal)
 
 For evaluating and reviewing the **Owner Portal** and admin features:
 
 | Field | Value |
 |---|---|
-| **Owner Portal URL** | [http://localhost:3000/admin](http://localhost:3000/admin) (or `/admin/login`) |
-| **Email / Username** | `wantace123` |
+| **Live Owner Portal URL** | [https://northline-roofing-client-7tei.vercel.app/admin/login](https://northline-roofing-client-7tei.vercel.app/admin/login) |
+| **Local Owner Portal URL** | [http://localhost:3000/admin](http://localhost:3000/admin) (or `/admin/login`) |
+| **Username** | `wantace123` |
 | **Password** | `estimator123` |
 
 > [!NOTE]
-> These credentials are provided specifically for the assignment reviewer. All authentication is managed via secure, signed JWT tokens transmitted in `HttpOnly`, `SameSite=Strict` cookies.
+> All authentication is managed via secure, signed JWT tokens transmitted in `HttpOnly`, `SameSite=None` (HTTPS production) cookies with full CORS credentials support.
 
 ---
 
